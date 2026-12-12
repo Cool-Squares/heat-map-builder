@@ -1,0 +1,41 @@
+name: Bug report
+description: The tool crashed, failed, or produced a wrong map
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The full `heat-map-builder` command you ran.
+      render: sh
+    validations:
+      required: true
+  - type: textarea
+    id: border
+    attributes:
+      label: Border
+      description: The border GeoJSON you used, attached or pasted, or a description of the region.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log output
+      description: Everything the tool printed, including any traceback.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Commit hash or release you ran (`git rev-parse --short HEAD`).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS and Python version.
+      placeholder: e.g. Ubuntu 24.04, Python 3.12.7
