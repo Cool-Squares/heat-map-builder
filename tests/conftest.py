@@ -1,5 +1,5 @@
+import json
 import shutil
-import types
 from pathlib import Path
 
 import numpy as np
@@ -12,23 +12,21 @@ def pytest_addoption(parser):
     parser.addoption("--update-golden", action="store_true", help="rewrite golden files in tests/data from the current code")
 
 
-def load_package():
-    from heat_map_builder import composite, grid, tiles
-
-    return types.SimpleNamespace(
-        Grid=grid.Grid,
-        encode=grid.encode,
-        decode=grid.decode,
-        balanced_median=composite.balanced_median,
-        halve=tiles.halve,
-        write_tiles=tiles.write_tiles,
-    )
+@pytest.fixture
+def square_3857():
+    """A 100 km square in Web Mercator metres, around Prague."""
+    return {
+        "type": "Polygon",
+        "coordinates": [[[1_500_000, 6_400_000], [1_600_000, 6_400_000], [1_600_000, 6_500_000], [1_500_000, 6_500_000], [1_500_000, 6_400_000]]],
+    }
 
 
 @pytest.fixture
-def mod():
-    """The functions under test, gathered in one namespace (the tests were first run against the original script)."""
-    return load_package()
+def border_file(tmp_path):
+    """A GeoJSON border file (lon/lat) of a small box in Prague."""
+    path = tmp_path / "border.geojson"
+    path.write_text(json.dumps({"type": "Polygon", "coordinates": [[[14.40, 50.05], [14.45, 50.05], [14.45, 50.08], [14.40, 50.08], [14.40, 50.05]]]}))
+    return path
 
 
 class Golden:
