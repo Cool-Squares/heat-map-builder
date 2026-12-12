@@ -1,4 +1,4 @@
-"""The heat-map-builder command line."""
+"""The heat-map-builder command line interface."""
 
 import argparse
 import json
