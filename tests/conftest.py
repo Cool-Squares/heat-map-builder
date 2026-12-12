@@ -18,7 +18,7 @@ def pytest_addoption(parser):
 
 @pytest.fixture
 def square_3857():
-    """A 100 km square in Web Mercator metres, around Prague."""
+    """A 100 km square in Web Mercator meters, around Prague."""
     return {
         "type": "Polygon",
         "coordinates": [

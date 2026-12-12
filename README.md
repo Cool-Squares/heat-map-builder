@@ -34,4 +34,4 @@ Year; `--year` is always the year the window ends in.
 
 ## Licenses
 
-Landsat data courtesy of the U.S. Geological Survey. MIT licence, © 2026 CoolSquares.
+Landsat data courtesy of the U.S. Geological Survey. MIT license, © 2026 CoolSquares.

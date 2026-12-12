@@ -1,4 +1,4 @@
-"""Pin the behaviour of the original CoolSquares script."""
+"""Pin the behavior of the original CoolSquares script."""
 
 import numpy as np
 from PIL import Image
