@@ -1,0 +1,17 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Prague (approximate, hand-drawn)"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [14.224, 50.103], [14.307, 50.152], [14.430, 50.178], [14.560, 50.160],
+          [14.707, 50.098], [14.668, 49.995], [14.530, 49.942], [14.395, 49.942],
+          [14.290, 49.990], [14.224, 50.103]
+        ]]
+      }
+    }
+  ]
+}
