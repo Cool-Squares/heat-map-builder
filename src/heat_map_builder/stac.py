@@ -3,23 +3,29 @@
 import json
 import threading
 import time
+import urllib.error
 import urllib.request
-from datetime import datetime, timezone
-
+from datetime import UTC, datetime
 
 STAC_SEARCH = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 TOKEN_URL = "https://planetarycomputer.microsoft.com/api/sas/v1/token/landsat-c2-l2"
 
 
+def is_temporary(error: OSError) -> bool:
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code == 429 or error.code >= 500
+    return True
+
+
 def http_json(url: str, body: dict | None = None) -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "heat-tiles-builder"})
+    request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "heat-map-builder"})
     for attempt in range(5):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 return json.load(response)
-        except Exception:
-            if attempt == 4:
+        except OSError as error:
+            if attempt == 4 or not is_temporary(error):
                 raise
             time.sleep(2 ** attempt)
     raise RuntimeError("unreachable")
@@ -29,14 +35,14 @@ class Token:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.value = ""
-        self.expiry = datetime.min.replace(tzinfo=timezone.utc)
+        self.expiry = datetime.min.replace(tzinfo=UTC)
 
     def get(self) -> str:
         with self.lock:
-            if (self.expiry - datetime.now(timezone.utc)).total_seconds() < 600:
+            if (self.expiry - datetime.now(UTC)).total_seconds() < 600:
                 answer = http_json(TOKEN_URL)
                 self.value = answer["token"]
-                self.expiry = datetime.fromisoformat(answer["msft:expiry"].replace("Z", "+00:00"))
+                self.expiry = datetime.fromisoformat(answer["msft:expiry"])
             return self.value
 
 

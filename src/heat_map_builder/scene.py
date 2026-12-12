@@ -1,6 +1,7 @@
 """Read one Landsat scene: mask clouds, compute surface temperature in °C, reproject it onto the grid."""
 
 import time
+from typing import Any
 
 import numpy as np
 import rasterio
@@ -12,11 +13,10 @@ from .grid import Grid, encode
 from .log import log
 from .stac import Token
 
-
 QA_REJECT = 0b111111
 FALLBACK_EMISSIVITY = 0.97
 THERMAL_CONSTANTS = {"landsat-8": (774.8853, 1321.0789), "landsat-9": (799.0284, 1329.2405)}
-GDAL_OPTIONS = {
+GDAL_OPTIONS: dict[str, Any] = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
     "GDAL_HTTP_MERGE_CONSECUTIVE_RANGES": "YES",
     "GDAL_HTTP_MAX_RETRY": "5",
@@ -77,7 +77,7 @@ def read_scene(item: dict, token: Token, grid: Grid, inside: np.ndarray):
                     src_transform=src_transform,
                     src_crs=src_crs,
                     src_nodata=np.nan,
-                    dst_transform=grid.transform * Affine.translation(col0, row0),
+                    dst_transform=grid.transform @ Affine.translation(col0, row0),
                     dst_crs="EPSG:3857",
                     dst_nodata=np.nan,
                     resampling=Resampling.bilinear,
@@ -85,9 +85,12 @@ def read_scene(item: dict, token: Token, grid: Grid, inside: np.ndarray):
                 values = encode(dst)
                 values[~inside[row0:row0 + rows, col0:col0 + cols]] = 0
                 return row0, col0, values
-        except Exception as error:
+        except OSError as error:
             if attempt == 2:
                 log(f"  skipped {item['id']}: {error}")
                 return None
             time.sleep(5 * (attempt + 1))
+        except Exception as error:  # noqa: BLE001 - e.g. a missing asset: retrying won't help
+            log(f"  skipped {item['id']}: {type(error).__name__}: {error}")
+            return None
     return None
