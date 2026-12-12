@@ -18,11 +18,15 @@ def test_nan_is_zero_and_zero_is_nan():
 
 
 def test_below_range_clips_to_one_not_no_data():
-    np.testing.assert_array_equal(encode(np.array([MIN_C - 0.2, MIN_C - 40], dtype=np.float32)), [1, 1])
+    np.testing.assert_array_equal(
+        encode(np.array([MIN_C - 0.2, MIN_C - 40], dtype=np.float32)), [1, 1]
+    )
 
 
 def test_above_range_clips_to_255():
-    np.testing.assert_array_equal(encode(np.array([TOP_C + 0.2, TOP_C + 40], dtype=np.float32)), [255, 255])
+    np.testing.assert_array_equal(
+        encode(np.array([TOP_C + 0.2, TOP_C + 40], dtype=np.float32)), [255, 255]
+    )
 
 
 def test_dtypes():

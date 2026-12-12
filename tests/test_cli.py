@@ -32,7 +32,9 @@ def test_year_before_2013_rejected():
         cli.parse_args([*REQUIRED, "--year", "2012"])
 
 
-@pytest.mark.parametrize("option, value", [("--from-day", "6/1"), ("--to-day", "13-40")])
+@pytest.mark.parametrize(
+    "option, value", [("--from-day", "6/1"), ("--to-day", "13-40")]
+)
 def test_bad_day_rejected(option, value):
     with pytest.raises(SystemExit):
         cli.parse_args([*REQUIRED, option, value])
@@ -82,7 +84,11 @@ def offline_run(border_file, monkeypatch):
         return celsius, 3
 
     monkeypatch.setattr(cli, "summer_temperature", fake_summer)
-    monkeypatch.setattr(cli, "write_geotiff", lambda path, celsius, grid, tags: written.append((path, tags)))
+    monkeypatch.setattr(
+        cli,
+        "write_geotiff",
+        lambda path, celsius, grid, tags: written.append((path, tags)),
+    )
 
     def run(*extra: str):
         cli.main(["--border", str(border_file), "--year", "2025", *extra])
@@ -115,11 +121,27 @@ def test_all_scenes_failing_gives_clear_error(tmp_path, border_file, monkeypatch
     """If every download fails (e.g. the catalog is down), the run stops with a readable message, not a numpy error."""
     from heat_map_builder import composite
 
-    fake_scene = {"id": "LC09_TEST", "properties": {"datetime": "2025-07-01T10:00:00Z", "eo:cloud_cover": 5.0}}
-    monkeypatch.setattr(composite, "search_scenes", lambda *args: [fake_scene, fake_scene])
+    fake_scene = {
+        "id": "LC09_TEST",
+        "properties": {"datetime": "2025-07-01T10:00:00Z", "eo:cloud_cover": 5.0},
+    }
+    monkeypatch.setattr(
+        composite, "search_scenes", lambda *args: [fake_scene, fake_scene]
+    )
     monkeypatch.setattr(composite, "read_scene", lambda *args: None)
     with pytest.raises(SystemExit) as exit_info:
-        cli.main(["--border", str(border_file), "--out", str(tmp_path / "out"), "--year", "2025", "--fill-year", "0"])
+        cli.main(
+            [
+                "--border",
+                str(border_file),
+                "--out",
+                str(tmp_path / "out"),
+                "--year",
+                "2025",
+                "--fill-year",
+                "0",
+            ]
+        )
     assert "No usable" in str(exit_info.value.code)
 
 
@@ -130,7 +152,9 @@ def test_window_within_one_year():
 
 def test_window_crossing_new_year_ends_in_the_given_year():
     """A southern-hemisphere summer: --year names the year the summer ends in."""
-    args = cli.parse_args([*REQUIRED, "--year", "2025", "--from-day", "12-01", "--to-day", "02-28"])
+    args = cli.parse_args(
+        [*REQUIRED, "--year", "2025", "--from-day", "12-01", "--to-day", "02-28"]
+    )
     assert cli.settings_from(args).window(2025) == ("2024-12-01", "2025-02-28")
 
 

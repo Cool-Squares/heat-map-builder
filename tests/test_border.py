@@ -31,22 +31,36 @@ def write(tmp_path, data):
 
 
 def test_polygon_file(tmp_path):
-    assert load_border(write(tmp_path, {"type": "Polygon", "coordinates": PART_A}))["type"] == "Polygon"
+    assert (
+        load_border(write(tmp_path, {"type": "Polygon", "coordinates": PART_A}))["type"]
+        == "Polygon"
+    )
 
 
 def test_feature_file(tmp_path):
-    assert load_border(write(tmp_path, feature({"type": "Polygon", "coordinates": PART_A})))["type"] == "Polygon"
+    assert (
+        load_border(
+            write(tmp_path, feature({"type": "Polygon", "coordinates": PART_A}))
+        )["type"]
+        == "Polygon"
+    )
 
 
 def test_featurecollection_single(tmp_path):
-    collection = {"type": "FeatureCollection", "features": [feature({"type": "Polygon", "coordinates": PART_A})]}
+    collection = {
+        "type": "FeatureCollection",
+        "features": [feature({"type": "Polygon", "coordinates": PART_A})],
+    }
     assert load_border(write(tmp_path, collection))["type"] == "Polygon"
 
 
 def test_featurecollection_many_becomes_multipolygon(tmp_path):
     collection = {
         "type": "FeatureCollection",
-        "features": [feature({"type": "Polygon", "coordinates": PART_A}), feature({"type": "Polygon", "coordinates": PART_B})],
+        "features": [
+            feature({"type": "Polygon", "coordinates": PART_A}),
+            feature({"type": "Polygon", "coordinates": PART_B}),
+        ],
     }
     geometry = load_border(write(tmp_path, collection))
     assert geometry["type"] == "MultiPolygon"
@@ -66,7 +80,9 @@ def test_polygon_bounds():
 
 
 def pixel(grid, lon, lat):
-    x, y = transform_geom("EPSG:4326", "EPSG:3857", {"type": "Point", "coordinates": [lon, lat]})["coordinates"]
+    x, y = transform_geom(
+        "EPSG:4326", "EPSG:3857", {"type": "Point", "coordinates": [lon, lat]}
+    )["coordinates"]
     col, row = ~grid.transform @ (x, y)
     return int(row), int(col)
 
@@ -74,7 +90,12 @@ def pixel(grid, lon, lat):
 def test_grid_covers_both_parts():
     border_3857 = transform_geom("EPSG:4326", "EPSG:3857", MULTI)
     grid = Grid(border_3857, 8)
-    inside = geometry_mask([border_3857], out_shape=(grid.height, grid.width), transform=grid.transform, invert=True)
+    inside = geometry_mask(
+        [border_3857],
+        out_shape=(grid.height, grid.width),
+        transform=grid.transform,
+        invert=True,
+    )
     assert inside[pixel(grid, 0.5, 0.5)]
     assert inside[pixel(grid, 3.5, 3.5)]
     assert not inside[pixel(grid, 2.0, 2.0)]
@@ -107,12 +128,32 @@ def test_cli_accepts_multipolygon_border(tmp_path, monkeypatch):
 
     monkeypatch.setattr(cli, "summer_temperature", fake_summer)
     monkeypatch.setattr(cli, "write_geotiff", lambda *args: None)
-    cli.main(["--border", str(write(tmp_path, MULTI)), "--out", str(tmp_path / "out"), "--max-zoom", "8", "--min-zoom", "8"])
+    cli.main(
+        [
+            "--border",
+            str(write(tmp_path, MULTI)),
+            "--out",
+            str(tmp_path / "out"),
+            "--max-zoom",
+            "8",
+            "--min-zoom",
+            "8",
+        ]
+    )
 
 
 def test_cli_reports_bad_border_in_one_line(tmp_path):
     from heat_map_builder import cli
 
     with pytest.raises(SystemExit) as exit_info:
-        cli.main(["--border", str(write(tmp_path, {"type": "Point", "coordinates": [14.4, 50.1]})), "--out", str(tmp_path / "out")])
-    assert "border" in str(exit_info.value.code) and "Point" in str(exit_info.value.code)
+        cli.main(
+            [
+                "--border",
+                str(write(tmp_path, {"type": "Point", "coordinates": [14.4, 50.1]})),
+                "--out",
+                str(tmp_path / "out"),
+            ]
+        )
+    assert "border" in str(exit_info.value.code) and "Point" in str(
+        exit_info.value.code
+    )

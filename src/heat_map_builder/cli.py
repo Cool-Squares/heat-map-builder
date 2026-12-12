@@ -24,9 +24,13 @@ FILL_THRESHOLD = 0.005
 
 def month_day(value: str) -> str:
     try:
-        day = datetime.strptime(f"2001-{value}", "%Y-%m-%d")  # non-leap year: refuses 02-29
+        day = datetime.strptime(
+            f"2001-{value}", "%Y-%m-%d"
+        )  # non-leap year: refuses 02-29
     except ValueError:
-        raise argparse.ArgumentTypeError(f"expected MM-DD that exists every year, like 06-01, got {value!r}") from None
+        raise argparse.ArgumentTypeError(
+            f"expected MM-DD that exists every year, like 06-01, got {value!r}"
+        ) from None
     return day.strftime("%m-%d")
 
 
@@ -43,18 +47,68 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         prog="heat-map-builder",
         description="Build a summer land surface temperature map of any region from Landsat 8/9.",
     )
-    parser.add_argument("--border", type=Path, required=True, help="GeoJSON file with the region's outline (lon/lat)")
-    parser.add_argument("--out", type=Path, required=True, help="output folder; created if missing")
-    parser.add_argument("--year", type=int, default=None, help="summer to map, named by the year it ends in (default: the latest finished summer)")
-    parser.add_argument("--from-day", type=month_day, default="06-01", help="MM-DD, start of the summer window")
-    parser.add_argument("--to-day", type=month_day, default="08-31", help="MM-DD, end of the summer window; before --from-day means the window crosses New Year (e.g. 12-01 .. 02-28)")
-    parser.add_argument("--max-cloud", type=float, default=80.0, help="skip scenes with more cloud cover (percent)")
-    parser.add_argument("--balance-passes", type=int, default=8, help="passes that even out weather differences between scenes (0 = off)")
-    parser.add_argument("--fill-year", type=int, default=None, help="summer used where the main year has no clear view (default: the year before, 0 = off)")
-    parser.add_argument("--workers", type=int, default=4, help="scenes downloaded in parallel")
-    parser.add_argument("--tiles", action="store_true", help="also write PNG web-map tiles and manifest.json under OUT/tiles")
-    parser.add_argument("--min-zoom", type=int, default=5, help="lowest tile zoom level")
-    parser.add_argument("--max-zoom", type=int, default=11, help="highest tile zoom level; also sets the map's resolution (11 ≈ 76 m pixels)")
+    parser.add_argument(
+        "--border",
+        type=Path,
+        required=True,
+        help="GeoJSON file with the region's outline (lon/lat)",
+    )
+    parser.add_argument(
+        "--out", type=Path, required=True, help="output folder; created if missing"
+    )
+    parser.add_argument(
+        "--year",
+        type=int,
+        default=None,
+        help="summer to map, named by the year it ends in (default: the latest finished summer)",
+    )
+    parser.add_argument(
+        "--from-day",
+        type=month_day,
+        default="06-01",
+        help="MM-DD, start of the summer window",
+    )
+    parser.add_argument(
+        "--to-day",
+        type=month_day,
+        default="08-31",
+        help="MM-DD, end of the summer window; before --from-day means the window crosses New Year (e.g. 12-01 .. 02-28)",
+    )
+    parser.add_argument(
+        "--max-cloud",
+        type=float,
+        default=80.0,
+        help="skip scenes with more cloud cover (percent)",
+    )
+    parser.add_argument(
+        "--balance-passes",
+        type=int,
+        default=8,
+        help="passes that even out weather differences between scenes (0 = off)",
+    )
+    parser.add_argument(
+        "--fill-year",
+        type=int,
+        default=None,
+        help="summer used where the main year has no clear view (default: the year before, 0 = off)",
+    )
+    parser.add_argument(
+        "--workers", type=int, default=4, help="scenes downloaded in parallel"
+    )
+    parser.add_argument(
+        "--tiles",
+        action="store_true",
+        help="also write PNG web-map tiles and manifest.json under OUT/tiles",
+    )
+    parser.add_argument(
+        "--min-zoom", type=int, default=5, help="lowest tile zoom level"
+    )
+    parser.add_argument(
+        "--max-zoom",
+        type=int,
+        default=11,
+        help="highest tile zoom level; also sets the map's resolution (11 ≈ 76 m pixels)",
+    )
     args = parser.parse_args(argv)
     if args.year is None:
         args.year = default_year(args.from_day, args.to_day, date.today())
@@ -65,7 +119,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     if args.fill_year is None:
         args.fill_year = args.year - 1 if args.year > FIRST_YEAR else 0
     elif args.fill_year and args.fill_year < FIRST_YEAR:
-        parser.error(f"--fill-year must be {FIRST_YEAR} or later (Landsat 8/9), or 0 for no fill")
+        parser.error(
+            f"--fill-year must be {FIRST_YEAR} or later (Landsat 8/9), or 0 for no fill"
+        )
     elif args.fill_year == args.year:
         parser.error("--fill-year must differ from --year")
     return args
@@ -95,8 +151,15 @@ def main(argv: list[str] | None = None) -> None:
     bbox = list(geometry_bounds(geometry))
 
     grid = Grid(border_3857, args.max_zoom)
-    inside = ~geometry_mask([border_3857], out_shape=(grid.height, grid.width), transform=grid.transform, all_touched=True)
-    log(f"Grid z{args.max_zoom}: {grid.width} x {grid.height} px ({grid.res:.1f} m mercator)")
+    inside = ~geometry_mask(
+        [border_3857],
+        out_shape=(grid.height, grid.width),
+        transform=grid.transform,
+        all_touched=True,
+    )
+    log(
+        f"Grid z{args.max_zoom}: {grid.width} x {grid.height} px ({grid.res:.1f} m mercator)"
+    )
 
     try:
         celsius, used = summer_temperature(args.year, settings, grid, inside, bbox)
@@ -105,23 +168,37 @@ def main(argv: list[str] | None = None) -> None:
     holes = inside & np.isnan(celsius)
     filled = 0
     if args.fill_year and holes.sum() > FILL_THRESHOLD * inside.sum():
-        log(f"{holes.sum() / inside.sum() * 100:.1f} % of the region has no clear view in {args.year}, filling from {args.fill_year}")
+        log(
+            f"{holes.sum() / inside.sum() * 100:.1f} % of the region has no clear view in {args.year}, filling from {args.fill_year}"
+        )
         filled = fill_holes(celsius, holes, settings, grid, inside, bbox)
     valid = celsius[~np.isnan(celsius)]
     p5, p50, p95 = np.percentile(valid, [5, 50, 95])
-    log(f"Median surface temperature: p5 {p5:.1f} °C, p50 {p50:.1f} °C, p95 {p95:.1f} °C")
+    log(
+        f"Median surface temperature: p5 {p5:.1f} °C, p50 {p50:.1f} °C, p95 {p95:.1f} °C"
+    )
 
     args.out.mkdir(parents=True, exist_ok=True)
     fill_year = args.fill_year if filled else None
     geotiff = args.out / f"{args.border.stem}-heat-{args.year}.tif"
-    tags = {"year": str(args.year), "from": start, "to": end, "scenes": str(used), "fill_year": str(fill_year or "")}
+    tags = {
+        "year": str(args.year),
+        "from": start,
+        "to": end,
+        "scenes": str(used),
+        "fill_year": str(fill_year or ""),
+    }
     write_geotiff(geotiff, celsius, grid, tags)
     log(f"Wrote {geotiff}")
 
     if args.tiles:
         tiles_dir = args.out / "tiles"
-        tiles, total = write_pyramid(celsius, grid, tiles_dir / str(args.year), args.min_zoom, args.max_zoom)
-        log(f"Total {sum(len(t) for t in tiles.values())} tiles, {total / 1e6:.1f} MB in {tiles_dir / str(args.year)}")
+        tiles, total = write_pyramid(
+            celsius, grid, tiles_dir / str(args.year), args.min_zoom, args.max_zoom
+        )
+        log(
+            f"Total {sum(len(t) for t in tiles.values())} tiles, {total / 1e6:.1f} MB in {tiles_dir / str(args.year)}"
+        )
         manifest = {
             "year": args.year,
             "from": start,

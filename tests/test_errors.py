@@ -14,7 +14,9 @@ SETTINGS = Settings(year=2025, fill_year=2024, from_day="06-01", to_day="08-31")
 
 
 def http_error(code):
-    return urllib.error.HTTPError("https://example.test", code, "error", {}, io.BytesIO())
+    return urllib.error.HTTPError(
+        "https://example.test", code, "error", {}, io.BytesIO()
+    )
 
 
 @pytest.fixture
@@ -35,13 +37,18 @@ def failing_urlopen(error, calls):
 
 def test_http_client_error_is_not_retried(monkeypatch, no_sleep):
     calls = []
-    monkeypatch.setattr(stac.urllib.request, "urlopen", failing_urlopen(http_error(400), calls))
+    monkeypatch.setattr(
+        stac.urllib.request, "urlopen", failing_urlopen(http_error(400), calls)
+    )
     with pytest.raises(urllib.error.HTTPError):
         stac.http_json("https://example.test")
     assert len(calls) == 1 and no_sleep == []
 
 
-@pytest.mark.parametrize("error", [http_error(503), http_error(429), urllib.error.URLError("down"), TimeoutError()])
+@pytest.mark.parametrize(
+    "error",
+    [http_error(503), http_error(429), urllib.error.URLError("down"), TimeoutError()],
+)
 def test_temporary_http_failures_are_retried(monkeypatch, no_sleep, error):
     calls = []
     monkeypatch.setattr(stac.urllib.request, "urlopen", failing_urlopen(error, calls))
@@ -69,12 +76,18 @@ def test_scene_read_error_is_retried(monkeypatch, no_sleep):
         raise OSError("connection reset")
 
     monkeypatch.setattr(scene.rasterio, "open", broken_open)
-    item = {"id": "LC09_FLAKY", "assets": {"lwir11": {"href": "https://example.test/b10.tif"}}, "properties": {}}
+    item = {
+        "id": "LC09_FLAKY",
+        "assets": {"lwir11": {"href": "https://example.test/b10.tif"}},
+        "properties": {},
+    }
     assert scene.read_scene(item, FakeToken(), None, None) is None
     assert len(opened) == 3
 
 
-@pytest.mark.parametrize("error", [NoUsableScenes("none"), urllib.error.URLError("down")])
+@pytest.mark.parametrize(
+    "error", [NoUsableScenes("none"), urllib.error.URLError("down")]
+)
 def test_fill_skipped_when_fill_year_unavailable(monkeypatch, error):
     def unavailable(*args):
         raise error
@@ -82,7 +95,10 @@ def test_fill_skipped_when_fill_year_unavailable(monkeypatch, error):
     monkeypatch.setattr(composite, "summer_temperature", unavailable)
     celsius = np.array([[20.0, np.nan]], dtype=np.float32)
     holes = np.isnan(celsius)
-    assert fill_holes(celsius, holes, SETTINGS, None, np.ones_like(holes), [0, 0, 1, 1]) == 0
+    assert (
+        fill_holes(celsius, holes, SETTINGS, None, np.ones_like(holes), [0, 0, 1, 1])
+        == 0
+    )
 
 
 def test_fill_does_not_hide_bugs(monkeypatch):

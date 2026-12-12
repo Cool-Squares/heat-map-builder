@@ -12,5 +12,7 @@ class Settings:
     balance_passes: int = 8
 
     def window(self, year: int) -> tuple[str, str]:
-        start_year = year - 1 if self.from_day > self.to_day else year  # crosses New Year
+        start_year = (
+            year - 1 if self.from_day > self.to_day else year
+        )  # crosses New Year
         return f"{start_year}-{self.from_day}", f"{year}-{self.to_day}"

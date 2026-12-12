@@ -15,7 +15,7 @@ STEP_C = 0.25
 
 class Grid:
     def __init__(self, border_3857: dict, zoom: int) -> None:
-        self.res = 2 * ORIGIN / (TILE * 2 ** zoom)
+        self.res = 2 * ORIGIN / (TILE * 2**zoom)
         minx, miny, maxx, maxy = geometry_bounds(border_3857)
         self.px0 = math.floor((minx + ORIGIN) / self.res / TILE) * TILE
         self.py0 = math.floor((ORIGIN - maxy) / self.res / TILE) * TILE
@@ -23,9 +23,18 @@ class Grid:
         py1 = math.ceil((ORIGIN - miny) / self.res / TILE) * TILE
         self.width = px1 - self.px0
         self.height = py1 - self.py0
-        self.transform = Affine(self.res, 0, -ORIGIN + self.px0 * self.res, 0, -self.res, ORIGIN - self.py0 * self.res)
+        self.transform = Affine(
+            self.res,
+            0,
+            -ORIGIN + self.px0 * self.res,
+            0,
+            -self.res,
+            ORIGIN - self.py0 * self.res,
+        )
 
-    def window(self, bounds: tuple[float, float, float, float]) -> tuple[int, int, int, int] | None:
+    def window(
+        self, bounds: tuple[float, float, float, float]
+    ) -> tuple[int, int, int, int] | None:
         minx, miny, maxx, maxy = bounds
         col0 = max(0, math.floor((minx + ORIGIN) / self.res) - self.px0)
         col1 = min(self.width, math.ceil((maxx + ORIGIN) / self.res) - self.px0)
@@ -43,7 +52,9 @@ def encode(celsius: np.ndarray) -> np.ndarray:
 
 
 def decode(values: np.ndarray) -> np.ndarray:
-    return np.where(values == 0, np.nan, MIN_C + (values.astype(np.float32) - 1) * STEP_C).astype(np.float32)
+    return np.where(
+        values == 0, np.nan, MIN_C + (values.astype(np.float32) - 1) * STEP_C
+    ).astype(np.float32)
 
 
 def load_border(path: Path) -> dict:
@@ -64,7 +75,9 @@ def load_border(path: Path) -> dict:
         elif kind == "MultiPolygon":
             polygons.extend(geometry["coordinates"])
         else:
-            raise ValueError(f"border {path}: expected Polygon or MultiPolygon geometries, found {kind or 'no geometry'}")
+            raise ValueError(
+                f"border {path}: expected Polygon or MultiPolygon geometries, found {kind or 'no geometry'}"
+            )
     if not polygons:
         raise ValueError(f"border {path}: contains no polygons")
     if len(polygons) == 1:
@@ -74,8 +87,15 @@ def load_border(path: Path) -> dict:
 
 def geometry_bounds(geometry: dict) -> tuple[float, float, float, float]:
     """(minx, miny, maxx, maxy) over every point of a Polygon or MultiPolygon."""
-    polygons = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
-    points = np.array([point[:2] for polygon in polygons for ring in polygon for point in ring], dtype=float)
+    polygons = (
+        geometry["coordinates"]
+        if geometry["type"] == "MultiPolygon"
+        else [geometry["coordinates"]]
+    )
+    points = np.array(
+        [point[:2] for polygon in polygons for ring in polygon for point in ring],
+        dtype=float,
+    )
     minx, miny = points.min(axis=0).tolist()
     maxx, maxy = points.max(axis=0).tolist()
     return minx, miny, maxx, maxy

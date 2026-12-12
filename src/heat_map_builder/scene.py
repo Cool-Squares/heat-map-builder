@@ -15,7 +15,10 @@ from .stac import Token
 
 QA_REJECT = 0b111111
 FALLBACK_EMISSIVITY = 0.97
-THERMAL_CONSTANTS = {"landsat-8": (774.8853, 1321.0789), "landsat-9": (799.0284, 1329.2405)}
+THERMAL_CONSTANTS = {
+    "landsat-8": (774.8853, 1321.0789),
+    "landsat-9": (799.0284, 1329.2405),
+}
 GDAL_OPTIONS: dict[str, Any] = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
     "GDAL_HTTP_MERGE_CONSECUTIVE_RANGES": "YES",
@@ -27,14 +30,23 @@ GDAL_OPTIONS: dict[str, Any] = {
 
 def fixed_emissivity_celsius(item: dict, sas: str) -> np.ndarray:
     bands = {}
-    for name, scale in (("trad", 0.001), ("urad", 0.001), ("drad", 0.001), ("atran", 0.0001)):
-        with rasterio.open(f"{item['assets'][name]['href']}?{sas}", overview_level=0) as src:
+    for name, scale in (
+        ("trad", 0.001),
+        ("urad", 0.001),
+        ("drad", 0.001),
+        ("atran", 0.0001),
+    ):
+        with rasterio.open(
+            f"{item['assets'][name]['href']}?{sas}", overview_level=0
+        ) as src:
             data = src.read(1)
         bands[name] = np.where(data == -9999, np.nan, data.astype(np.float32) * scale)
     k1, k2 = THERMAL_CONSTANTS[item["properties"]["platform"]]
     with np.errstate(invalid="ignore", divide="ignore"):
         leaving = (bands["trad"] - bands["urad"]) / bands["atran"]
-        blackbody = (leaving - (1 - FALLBACK_EMISSIVITY) * bands["drad"]) / FALLBACK_EMISSIVITY
+        blackbody = (
+            leaving - (1 - FALLBACK_EMISSIVITY) * bands["drad"]
+        ) / FALLBACK_EMISSIVITY
         kelvin = k2 / np.log(k1 / blackbody + 1)
     return np.where(blackbody > 0, kelvin - 273.15, np.nan).astype(np.float32)
 
@@ -44,10 +56,14 @@ def read_scene(item: dict, token: Token, grid: Grid, inside: np.ndarray):
         try:
             with rasterio.Env(**GDAL_OPTIONS):
                 sas = token.get()
-                with rasterio.open(f"{item['assets']['lwir11']['href']}?{sas}", overview_level=0) as src:
+                with rasterio.open(
+                    f"{item['assets']['lwir11']['href']}?{sas}", overview_level=0
+                ) as src:
                     raw = src.read(1)
                     src_transform, src_crs = src.transform, src.crs
-                with rasterio.open(f"{item['assets']['qa_pixel']['href']}?{sas}") as qa_src:
+                with rasterio.open(
+                    f"{item['assets']['qa_pixel']['href']}?{sas}"
+                ) as qa_src:
                     qa = qa_src.read(1)
 
                 height, width = raw.shape
@@ -65,7 +81,9 @@ def read_scene(item: dict, token: Token, grid: Grid, inside: np.ndarray):
                 if np.isnan(celsius).all():
                     return None
 
-                bounds = transform_bounds(src_crs, "EPSG:3857", *array_bounds(height, width, src_transform))
+                bounds = transform_bounds(
+                    src_crs, "EPSG:3857", *array_bounds(height, width, src_transform)
+                )
                 window = grid.window(bounds)
                 if window is None:
                     return None
@@ -83,7 +101,7 @@ def read_scene(item: dict, token: Token, grid: Grid, inside: np.ndarray):
                     resampling=Resampling.bilinear,
                 )
                 values = encode(dst)
-                values[~inside[row0:row0 + rows, col0:col0 + cols]] = 0
+                values[~inside[row0 : row0 + rows, col0 : col0 + cols]] = 0
                 return row0, col0, values
         except OSError as error:
             if attempt == 2:

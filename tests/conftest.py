@@ -9,7 +9,11 @@ DATA = Path(__file__).parent / "data"
 
 
 def pytest_addoption(parser):
-    parser.addoption("--update-golden", action="store_true", help="rewrite golden files in tests/data from the current code")
+    parser.addoption(
+        "--update-golden",
+        action="store_true",
+        help="rewrite golden files in tests/data from the current code",
+    )
 
 
 @pytest.fixture
@@ -17,7 +21,15 @@ def square_3857():
     """A 100 km square in Web Mercator metres, around Prague."""
     return {
         "type": "Polygon",
-        "coordinates": [[[1_500_000, 6_400_000], [1_600_000, 6_400_000], [1_600_000, 6_500_000], [1_500_000, 6_500_000], [1_500_000, 6_400_000]]],
+        "coordinates": [
+            [
+                [1_500_000, 6_400_000],
+                [1_600_000, 6_400_000],
+                [1_600_000, 6_500_000],
+                [1_500_000, 6_500_000],
+                [1_500_000, 6_400_000],
+            ]
+        ],
     }
 
 
@@ -25,7 +37,22 @@ def square_3857():
 def border_file(tmp_path):
     """A GeoJSON border file (lon/lat) of a small box in Prague."""
     path = tmp_path / "border.geojson"
-    path.write_text(json.dumps({"type": "Polygon", "coordinates": [[[14.40, 50.05], [14.45, 50.05], [14.45, 50.08], [14.40, 50.08], [14.40, 50.05]]]}))
+    path.write_text(
+        json.dumps(
+            {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [14.40, 50.05],
+                        [14.45, 50.05],
+                        [14.45, 50.08],
+                        [14.40, 50.08],
+                        [14.40, 50.05],
+                    ]
+                ],
+            }
+        )
+    )
     return path
 
 

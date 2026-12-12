@@ -8,7 +8,9 @@ import rasterio
 from .grid import Grid
 
 
-def write_geotiff(path: Path, celsius: np.ndarray, grid: Grid, tags: dict[str, str]) -> None:
+def write_geotiff(
+    path: Path, celsius: np.ndarray, grid: Grid, tags: dict[str, str]
+) -> None:
     with rasterio.open(
         path,
         mode="w",
