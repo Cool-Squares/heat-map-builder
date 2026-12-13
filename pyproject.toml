@@ -3,6 +3,8 @@ name = "heat-map-builder"
 version = "0.1.0"
 description = "Summer land-surface-temperature maps from Landsat 8/9 for any region"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
