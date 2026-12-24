@@ -1,6 +1,6 @@
 name: Bug report
 description: The tool crashed, failed, or produced a wrong map
-labels: [bug]
+labels: ["type: bug"]
 body:
   - type: textarea
     id: what-happened
